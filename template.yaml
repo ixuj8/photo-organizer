@@ -2,6 +2,12 @@ AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: Photo organizer
 
+Parameters:
+  UploadCode:
+    Type: String
+    NoEcho: true
+    MinLength: 12
+
 Globals:
   HttpApi:
     DefaultRouteSettings:
@@ -76,6 +82,8 @@ Resources:
         Variables:
           THUMBNAIL_BUCKET: !Ref ThumbnailsBucket
           PHOTOS_TABLE: !Ref PhotosTable
+          ORIGINALS_BUCKET: !Ref OriginalsBucket
+          UPLOAD_CODE: !Ref UploadCode
       Policies:
         - Version: "2012-10-17"
           Statement:
@@ -85,12 +93,20 @@ Resources:
             - Effect: Allow
               Action: s3:GetObject
               Resource: !Sub "${ThumbnailsBucket.Arn}/*"
+            - Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub "${OriginalsBucket.Arn}/*"
       Events:
         ListPhotos:
           Type: HttpApi
           Properties:
             Path: /photos
             Method: GET
+        CreateUpload:
+          Type: HttpApi
+          Properties:
+            Path: /uploads
+            Method: POST
 
 Outputs:
   OriginalsBucketName:
