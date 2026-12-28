@@ -16,6 +16,7 @@ Globals:
     CorsConfiguration:
       AllowOrigins:
         - http://localhost:8080
+        - https://ixuj8.github.io
       AllowMethods:
         - GET
         - POST
@@ -32,6 +33,7 @@ Resources:
         CorsRules:
           - AllowedOrigins:
               - http://localhost:8080
+              - https://ixuj8.github.io
             AllowedMethods:
               - POST
             AllowedHeaders:
