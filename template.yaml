@@ -2,6 +2,12 @@ AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: Photo organizer
 
+Globals:
+  HttpApi:
+    DefaultRouteSettings:
+      ThrottlingRateLimit: 5
+      ThrottlingBurstLimit: 10
+
 Resources:
   OriginalsBucket:
     Type: AWS::S3::Bucket
@@ -59,6 +65,33 @@ Resources:
             Bucket: !Ref OriginalsBucket
             Events: s3:ObjectCreated:*
 
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/api/
+      Handler: app.lambda_handler
+      Runtime: python3.13
+      Timeout: 10
+      Environment:
+        Variables:
+          THUMBNAIL_BUCKET: !Ref ThumbnailsBucket
+          PHOTOS_TABLE: !Ref PhotosTable
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !GetAtt PhotosTable.Arn
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub "${ThumbnailsBucket.Arn}/*"
+      Events:
+        ListPhotos:
+          Type: HttpApi
+          Properties:
+            Path: /photos
+            Method: GET
+
 Outputs:
   OriginalsBucketName:
     Value: !Ref OriginalsBucket
@@ -66,3 +99,5 @@ Outputs:
     Value: !Ref ThumbnailsBucket
   PhotosTableName:
     Value: !Ref PhotosTable
+  ApiUrl:
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
