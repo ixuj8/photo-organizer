@@ -13,12 +13,29 @@ Globals:
     DefaultRouteSettings:
       ThrottlingRateLimit: 5
       ThrottlingBurstLimit: 10
+    CorsConfiguration:
+      AllowOrigins:
+        - http://localhost:8080
+      AllowMethods:
+        - GET
+        - POST
+      AllowHeaders:
+        - content-type
+        - x-upload-code
 
 Resources:
   OriginalsBucket:
     Type: AWS::S3::Bucket
     Properties:
       BucketName: !Sub "photo-originals-${AWS::AccountId}"
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins:
+              - http://localhost:8080
+            AllowedMethods:
+              - POST
+            AllowedHeaders:
+              - "*"
 
   ThumbnailsBucket:
     Type: AWS::S3::Bucket

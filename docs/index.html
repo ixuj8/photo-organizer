@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Photo organizer</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <h1>Photo organizer</h1>
+
+    <form id="upload-form">
+      <label>Photo <input id="photo" type="file" accept="image/jpeg,image/png" required></label>
+      <label>Upload code <input id="code" type="password" required></label>
+      <button id="upload-button">Upload</button>
+    </form>
+
+    <p id="message" role="status"></p>
+    <main id="gallery"></main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
