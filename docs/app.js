@@ -1,4 +1,4 @@
-const API_URL = "https://s9slhn9ms5.execute-api.us-east-2.amazonaws.com";
+const API_URL = "https://9qzrsbakvh.execute-api.us-east-2.amazonaws.com";
 
 const form = document.querySelector("#upload-form");
 const button = document.querySelector("#upload-button");
