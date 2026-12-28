@@ -2,8 +2,10 @@ import os
 from urllib.parse import unquote_plus
 import boto3
 from resize import make_thumbnail
+from details import read_details
 
 s3 = boto3.client("s3")
+table = boto3.resource("dynamodb").Table(os.environ["PHOTOS_TABLE"])
 
 def lambda_handler(event, context):
     for record in event["Records"]:
@@ -19,4 +21,12 @@ def lambda_handler(event, context):
             Body=thumbnail,
             ContentType="image/jpeg",
         )
-        print(f"Saved a thumbnail for {key}")
+        table.put_item(
+            Item={
+                "album": "main",
+                "photo_key": key,
+                "thumbnail_key": f"{key}.jpg",
+                **read_details(photo),
+            }
+        )
+        print(f"Saved a thumbnail and details for {key}")

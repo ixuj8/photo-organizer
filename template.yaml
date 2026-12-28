@@ -2,6 +2,18 @@ AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: Photo organizer
 
+Parameters:
+  UploadCode:
+    Type: String
+    NoEcho: true
+    MinLength: 12
+
+Globals:
+  HttpApi:
+    DefaultRouteSettings:
+      ThrottlingRateLimit: 5
+      ThrottlingBurstLimit: 10
+
 Resources:
   OriginalsBucket:
     Type: AWS::S3::Bucket
@@ -10,6 +22,23 @@ Resources:
 
   ThumbnailsBucket:
     Type: AWS::S3::Bucket
+
+  PhotosTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      AttributeDefinitions:
+        - AttributeName: album
+          AttributeType: S
+        - AttributeName: photo_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: album
+          KeyType: HASH
+        - AttributeName: photo_key
+          KeyType: RANGE
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5
+        WriteCapacityUnits: 5
 
   ThumbnailFunction:
     Type: AWS::Serverless::Function
@@ -22,6 +51,7 @@ Resources:
       Environment:
         Variables:
           THUMBNAIL_BUCKET: !Ref ThumbnailsBucket
+          PHOTOS_TABLE: !Ref PhotosTable
       Policies:
         - Version: "2012-10-17"
           Statement:
@@ -31,6 +61,9 @@ Resources:
             - Effect: Allow
               Action: s3:PutObject
               Resource: !Sub "${ThumbnailsBucket.Arn}/*"
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !GetAtt PhotosTable.Arn
       Events:
         NewPhoto:
           Type: S3
@@ -38,8 +71,49 @@ Resources:
             Bucket: !Ref OriginalsBucket
             Events: s3:ObjectCreated:*
 
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/api/
+      Handler: app.lambda_handler
+      Runtime: python3.13
+      Timeout: 10
+      Environment:
+        Variables:
+          THUMBNAIL_BUCKET: !Ref ThumbnailsBucket
+          PHOTOS_TABLE: !Ref PhotosTable
+          ORIGINALS_BUCKET: !Ref OriginalsBucket
+          UPLOAD_CODE: !Ref UploadCode
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !GetAtt PhotosTable.Arn
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub "${ThumbnailsBucket.Arn}/*"
+            - Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub "${OriginalsBucket.Arn}/*"
+      Events:
+        ListPhotos:
+          Type: HttpApi
+          Properties:
+            Path: /photos
+            Method: GET
+        CreateUpload:
+          Type: HttpApi
+          Properties:
+            Path: /uploads
+            Method: POST
+
 Outputs:
   OriginalsBucketName:
     Value: !Ref OriginalsBucket
   ThumbnailsBucketName:
     Value: !Ref ThumbnailsBucket
+  PhotosTableName:
+    Value: !Ref PhotosTable
+  ApiUrl:
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
