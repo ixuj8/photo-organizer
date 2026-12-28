@@ -1,0 +1,45 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Photo organizer
+
+Resources:
+  OriginalsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "photo-originals-${AWS::AccountId}"
+
+  ThumbnailsBucket:
+    Type: AWS::S3::Bucket
+
+  ThumbnailFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/thumbnail/
+      Handler: app.lambda_handler
+      Runtime: python3.13
+      Timeout: 30
+      MemorySize: 512
+      Environment:
+        Variables:
+          THUMBNAIL_BUCKET: !Ref ThumbnailsBucket
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub "arn:aws:s3:::photo-originals-${AWS::AccountId}/*"
+            - Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub "${ThumbnailsBucket.Arn}/*"
+      Events:
+        NewPhoto:
+          Type: S3
+          Properties:
+            Bucket: !Ref OriginalsBucket
+            Events: s3:ObjectCreated:*
+
+Outputs:
+  OriginalsBucketName:
+    Value: !Ref OriginalsBucket
+  ThumbnailsBucketName:
+    Value: !Ref ThumbnailsBucket
